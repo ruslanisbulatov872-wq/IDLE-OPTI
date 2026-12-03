@@ -14,10 +14,6 @@ jobs:
     name: Build IDLE for Windows
     runs-on: windows-latest
 
-    defaults:
-      run:
-        working-directory: ./IDLE
-
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -41,6 +37,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: IDLE-Windows-x64
-          path: IDLE/target/release/idle-optimizer.exe
+          path: target/release/idle-optimizer.exe
           if-no-files-found: error
           retention-days: 14
