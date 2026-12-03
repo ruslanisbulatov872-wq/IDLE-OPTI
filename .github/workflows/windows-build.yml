@@ -3,7 +3,6 @@ name: IDLE Windows Build
 
 on:
   push:
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -11,50 +10,43 @@ permissions:
 
 jobs:
   build:
-    name: Build IDLE for Windows
     runs-on: windows-latest
 
     steps:
-      - name: Checkout source
+      - name: Download repository
         uses: actions/checkout@v4
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Find Cargo.toml
+      - name: Extract project
         shell: pwsh
         run: |
-          $manifest = Get-ChildItem -Path . -Filter Cargo.toml -Recurse |
-            Where-Object { $_.FullName -notmatch '\\target\\' } |
-            Select-Object -First 1
-
-          if (-not $manifest) {
-            Write-Host "Cargo.toml was not found."
-            Get-ChildItem -Force
-            throw "Upload the IDLE Rust project files to the repository."
+          Expand-Archive -Path "IDLE_project.zip" -DestinationPath "source" -Force
+          if (!(Test-Path "source/IDLE/Cargo.toml")) {
+            throw "Cargo.toml not found in archive"
           }
 
-          "CARGO_MANIFEST_PATH=$($manifest.FullName)" >> $env:GITHUB_ENV
-          "CARGO_PROJECT_DIR=$($manifest.DirectoryName)" >> $env:GITHUB_ENV
-
-          Write-Host "Found project: $($manifest.FullName)"
-
       - name: Check formatting
-        run: cargo fmt --manifest-path "$env:CARGO_MANIFEST_PATH" --all -- --check
+        working-directory: source/IDLE
+        run: cargo fmt --all -- --check
 
       - name: Check project
-        run: cargo check --manifest-path "$env:CARGO_MANIFEST_PATH"
+        working-directory: source/IDLE
+        run: cargo check
 
       - name: Run tests
-        run: cargo test --manifest-path "$env:CARGO_MANIFEST_PATH"
+        working-directory: source/IDLE
+        run: cargo test
 
       - name: Build EXE
-        run: cargo build --manifest-path "$env:CARGO_MANIFEST_PATH" --release
+        working-directory: source/IDLE
+        run: cargo build --release
 
-      - name: Upload IDLE.exe
+      - name: Upload EXE
         uses: actions/upload-artifact@v4
         with:
           name: IDLE-Windows-x64
-          path: '**/target/release/idle-optimizer.exe'
+          path: source/IDLE/target/release/idle-optimizer.exe
           if-no-files-found: error
           retention-days: 14
