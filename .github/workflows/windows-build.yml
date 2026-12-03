@@ -1,0 +1,46 @@
+
+name: IDLE Windows Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build IDLE for Windows
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        working-directory: ./IDLE
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Check project
+        run: cargo check
+
+      - name: Run tests
+        run: cargo test
+
+      - name: Build EXE
+        run: cargo build --release
+
+      - name: Upload IDLE.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: IDLE-Windows-x64
+          path: IDLE/target/release/idle-optimizer.exe
+          if-no-files-found: error
+          retention-days: 14
